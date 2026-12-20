@@ -132,10 +132,10 @@ body.short .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
 <footer class="flex justify-between gap-2 flex-wrap"><span id="ws">爆倉串流連線中</span><span>自開頁起即時累計 · 僅統計收到的快照　｜　台北時間　<span id="updated"></span></span></footer>
 <details class="box pad"><summary>判讀方式、評分與資料限制</summary>
 <p>BTC 7 日以相隔 168 小時的已收盤 1h 收盤價計算。低於 −5% 為綠燈，超過 +5% 為藍燈，其餘為黃燈。市況獨立於個幣訊號。</p>
-<p><b>做空雷達</b>　黃燈要求成交額入池、Total L/S 達下限、已收盤 24h CVD 為負，且收盤低於 EMA10 或 24h 漲跌為負。綠燈另要求近 12 根曾收盤由 HVN 區間下緣上方跌破，或近兩根由下反抽觸及下緣後收低於下緣，目前收盤仍在區下，近兩根至少一根 DELTA 負值，收盤低於前三根最高價。以完整 168 根已收線計算 30 格量價分布。硬停損為近 12 根最高價 × 1.018 與最高價 + 1.5 × ATR14 的較高者，距離以現價為基準。</p>
+<p><b>做空雷達</b>　黃燈要求成交額入池、Total L/S 達下限、已收盤 24h CVD 為負，且收盤低於 EMA10 或 24h 漲跌為負。綠燈另要求近 12 根曾收盤由 HVN 區間下緣上方跌破，或近兩根由下反抽觸及下緣後收低於下緣，目前收盤仍在區下，近兩根至少一根 DELTA 負值，收盤低於前三根最高價。以完整 168 根已收線計算 30 格量價分布。2026-12-20 新增均線防呆：綠燈另須 1h EMA20／60／120（已收盤）不是多頭排列（排除 EMA20 &gt; EMA60 &gt; EMA120），且盤中現價仍低於 EMA20 與 HVN 下緣；未滿 120 根已收線時不給綠燈。硬停損為近 12 根最高價 × 1.018 與最高價 + 1.5 × ATR14 的較高者，距離以現價為基準。</p>
 <p>空方分數包括 L/S 達標 20、6h 上升 10，CVD 負值 15、近兩根每根負 DELTA 各 5，壓力成立 20，OI 6h 下降 10、最新 1h 下降 5，近 4h 多單爆倉佔比 × 10。無爆倉快照時按 90 分換算。FUND ≤ −0.05% 或 OI 連降至少兩小時後最新一根轉正即提示軋空，請核對標籤旁的觸發原因。</p>
 <p><b>做多雷達</b>　V3 套用原兩階段預設及 FUND ≤ −0.01%，DELTA 衰竭與 RVOL 縮量只供參考。負資費且 7 日跌幅達 15%、最新低點跌破前 24 根低點且收盤仍低於該低點時，提示負資費死亡螺旋。</p>
-<p>黃燈須符合成交額、多空比、OI 降幅及近 6 根下降次數。綠燈另須 OI 收斂、主動買盤轉強、收盤守住前三低或站回 EMA10，且上方 HVN ≥ 1.5R。無上方節點時不推估 R。大盤警示獨立顯示。僅供型態研究，非獲利保證。</p>
+<p>黃燈須符合成交額、多空比、OI 降幅及近 6 根下降次數。綠燈另須 OI 收斂、主動買盤轉強、收盤守住前三低或站回 EMA10，且上方 HVN ≥ 1.5R。無上方節點時不推估 R。2026-12-20 新增均線防呆（與做空對稱）：綠燈另須 1h EMA20／60／120（已收盤）不是空頭排列（排除 EMA20 &lt; EMA60 &lt; EMA120），且盤中現價仍高於 EMA20；未滿 120 根已收線時不給綠燈。大盤警示獨立顯示。僅供型態研究，非獲利保證。</p>
 <p>OI 使用整點幣數差。最近兩根任一負降幅縮至前根一半以下，或由負轉為 0～+1% 即視為尾聲。DELTA 由非正翻正，或低點跌破前 6 根但累積買賣差未破底即通過。連續負 DELTA 擴至 1.5 倍且超過前 20 根平均絕對值，標示接刀。Total 比大於 1.5 且 6h 增加至少 0.2 視為急升。</p>
 <p>訊號採已收盤小時線，做多排行 DELTA、CVD、RVOL 與熱力圖含當前未收線。RVOL 分母為前 20 根均量。7 日量依各 K 線高低範圍與價格交疊比例分配，HVN 為不低於平均量及峰值 40% 的局部高點。硬停損取近 12 根低點下方 1.8% 或低點減 1.5 倍 ATR14 中較低者。</p>
 <p>做多資費 25、OI 25、買賣差 20、相對量 10、結構 10、多單爆倉佔比 10。無爆倉以 90 分換算百分制。歷史資費於展開時讀取，按最近已結算值延續。缺值顯示 —。每 60 秒更新行情與前 20 檔快照，每 5 分鐘掃描，篩選只重算快取，擴大範圍於下一輪補齊。通知限新進池且同幣冷卻 30 分鐘。</p>
@@ -176,6 +176,9 @@ function analyze(s,inPool){
  const a=cache.get(s),t=tick[s],f=fund[s]==null?NaN:+fund[s]*100,p=+t.lastPrice;
  const k=a.k.slice(shortMode?-169:-168).map((x,i,b)=>({...x,r:i>=20?x.v/avg(b.slice(i-20,i).map(y=>y.v)):NaN}));
  const c=k.filter(x=>x.t+H<=now()),n=c.length,lastBar=c.at(-1),end=lastBar?.t+H;
+ // 2026-12-20 均線防呆：1h EMA20/60/120 排列 + 盤中現價（與 tide-shadow scanner.py 1:1）
+ const closesEG=c.map(x=>x.c),ema20=n>=20?ema(closesEG,20):NaN,ema60=n>=60?ema(closesEG,60):NaN,ema120=n>=120?ema(closesEG,120):NaN;
+ const emasOK=n>=120&&[ema20,ema60,ema120].every(Number.isFinite),bullStack=emasOK&&ema20>ema60&&ema60>ema120,bearStack=emasOK&&ema20<ema60&&ema60<ema120;
  const oi=new Map(a.o),oiAt=i=>oi.get(end-i*H),change=i=>(oiAt(0)/oiAt(i)-1)*100;
  const d6=change(6),d12=change(12),ds=Array.from({length:6},(_,i)=>(oiAt(i)/oiAt(i+1)-1)*100),dn=ds.filter(x=>x<0).length;
  const ratios=a.ls.map(b=>{let [ts,v]=b.at(-1)||[];return [v,v-new Map(b).get(ts-6*H)]});
@@ -200,7 +203,8 @@ function analyze(s,inPool){
  const floor=min(c.slice(-25,-1).map(x=>x.l));
  const spiral=f<0&&weekChange<=-15+1e-9&&lastBar.l<floor&&lastBar.c<floor;
  const watch=inPool&&fresh&&complete&&ratioOK&&oiOK&&(!v3||f<=-.01);
- const ready=watch&&tail&&(turn||div)&&hold&&R>=1.5&&k.length>=168;
+ const notBearStack=emasOK&&!bearStack,liveAbove=Number.isFinite(ema20)&&p>ema20;
+ const ready=watch&&tail&&(turn||div)&&hold&&R>=1.5&&k.length>=168&&notBearStack&&liveAbove;
  const flows=[1,4].map(h=>{let b=[0,0];for(const [at,i,v] of liq.get(s)||[])if(at>=now()-h*H)b[i]+=v;return b});
  const [long,short]=flows[1],has=long+short>0;
  if(shortMode){
@@ -217,7 +221,8 @@ function analyze(s,inPool){
   const high=max(c.slice(-12).map(x=>x.h)),stop=Math.max(high*1.018,high+1.5*atr);
   const risk=(stop/p-1)*100,gap=(vr.hvn/p-1)*100;
   const watch=inPool&&fresh&&valid24&&ls>=cut&&cvd<0&&weak;
-  const ready=watch&&pressure&&negatives>0&&lower;
+  const notBullStack=emasOK&&!bullStack,liveBelow=Number.isFinite(ema20)&&Number.isFinite(edge)&&p<ema20&&p<edge;
+  const ready=watch&&pressure&&negatives>0&&lower&&notBullStack&&liveBelow;
   const parts=[(ls>=cut?20:0)+(diff>0?10:0),(cvd<0?15:0)+5*negatives,pressure?20:0,
    (d6<0?10:0)+(ds[0]<0?5:0),has?10*long/(long+short):0];
   const score=valid24?Math.round(sum(parts)*100/(has?100:90)):NaN;
@@ -230,8 +235,9 @@ function analyze(s,inPool){
   mark(!fullWeek,'未滿完整 7 日');mark(!Number.isFinite(f),'資費暫缺');mark(!Number.isFinite(d6)||!Number.isFinite(ds[0]),'OI 資料不足');
   mark(diff>0,'Total L/S 6h 攀升 ↑','blue');mark(broken,'跌破 HVN','down');mark(rejected,'反抽受阻','down');
   mark(fullWeek&&!pressure,'未確認上方壓力');
+  mark(bullStack,'多頭排列 EMA20>60>120，不做空','down');mark(emasOK&&!bullStack&&Number.isFinite(ema20)&&p>=ema20,'現價已站回 EMA20 上方');mark(emasOK&&!bullStack&&Number.isFinite(edge)&&p>=edge,'現價已站回 HVN 下緣上方');mark(!emasOK,'均線資料不足（未滿 120 根）');
   return {s,a,t,p,f,k,d6,d12,dn,ratios,stop,risk,vr,gap,R:NaN,flows,score,ready,watch,tags:tags.join(''),parts,has,cvd,delta,weekChange,high,atr,edge,
-   checks:[inPool,ls>=cut,cvd<0,weak,pressure,negatives>0,lower]};
+   checks:[inPool,ls>=cut,cvd<0,weak,pressure,negatives>0,lower,notBullStack,liveBelow],ema20,ema60,ema120};
  }
  const parts=[f<=-.05?25:f<=-.01?20:f<0?15:f<=.03?8:0,
  (d12<=-5&&d12>=-20?15:d12< -20?10:d6<=-3?9:0)+Math.min(5,dn)+(tail?5:0),
@@ -243,8 +249,9 @@ function analyze(s,inPool){
  tag(spiral,'負資費死亡螺旋警示 · 勿急接刀','danger');
  tag(dry,'RVOL 縮量','blue');tag(lastBar?.d<0&&recent.at(-2)?.d<lastBar.d,'負 DELTA 衰竭','blue');
  tag(!fresh,'資料待更新');tag(!complete,'歷史不足');tag(k.length<168,'未滿 7 日');tag(ls>1.5&&diff>=.2,'散戶擁擠、防再殺','down');tag(ls>1.5&&f<=-.03,'籌碼背離（空頭主導）');
- tag(tail,'去槓桿尾聲','up');tag(div,'CVD 底背離','up');tag(knife,'接刀警示','down');tag(gap<1.5,'上方密集成交壓');tag(!Number.isFinite(gap),'無上方 HVN');tag(p<=stop,'已跌破停損','down');
- return {s,a,t,p,f,k,d6,d12,dn,ratios,stop,risk,vr,gap,R,flows,score,ready,watch,tags:tags.join(''),parts,has,weekChange,delta:k.at(-1).d,checks:[inPool,ratioOK,oiOK,tail,turn||div,hold,R>=1.5&&k.length>=168,...(v3?[f<=-.01]:[])],cvd:k.length>=24?sum(k.slice(-24).map(x=>x.d)):NaN};
+ tag(tail,'去槓桿尾聲','up');tag(div,'CVD 底背離','up');tag(knife,'接刀警示','down');tag(gap<1.5,'上方密集成交壓');tag(!Number.isFinite(gap),'無上方 HVN');tag(bearStack,'空頭排列 EMA20<60<120，不做多','down');tag(emasOK&&!bearStack&&Number.isFinite(ema20)&&p<=ema20,'現價在 EMA20 下方');tag(!emasOK,'均線資料不足（未滿 120 根）');
+ tag(p<=stop,'已跌破停損','down');
+ return {s,a,t,p,f,k,d6,d12,dn,ratios,stop,risk,vr,gap,R,flows,score,ready,watch,tags:tags.join(''),parts,has,weekChange,delta:k.at(-1).d,checks:[inPool,ratioOK,oiOK,tail,turn||div,hold,R>=1.5&&k.length>=168,...(v3?[f<=-.01]:[]),notBearStack,liveAbove],ema20,ema60,ema120,cvd:k.length>=24?sum(k.slice(-24).map(x=>x.d)):NaN};
 }
 function links(s){return '<a target="_blank" rel="noopener" href="https://www.binance.com/zh-TC/futures/'+encodeURIComponent(s)+'">Binance ↗</a>　<a target="_blank" rel="noopener" href="https://openmarket.xyz/" title="開啟 OpenMarket 首頁">OpenMarket ↗</a>'}
 const light=x=>x.ready?'<span class="up"><i class="dot"></i>'+(shortMode?'進空':'進多')+'確認</span>':x.watch?'<span class="warn"><i class="dot"></i>觀察</span>':'未入池';
@@ -259,7 +266,8 @@ function panel(el,x){
  const {s,a,p,k,vr,stop,risk,R,gap,f,score,tags,ratios,d6,d12,dn}=x;
  const values={'現價':price(p),'24h 成交額':compact(+x.t.quoteVolume)+' U','Total / Top / 持倉':ratios.map(([v,d])=>fmt(v)+(d>0?'↑':d<0?'↓':'')).join(' / '),'OI 6h / 12h':pct(d6)+' / '+pct(d12)+' · '+dn+'/6','即時 OI':compact(a.snap),'資費':pct(f,4),'POC':price(vr.poc),'上方 HVN':price(vr.hvn)+'　'+pct(gap),'硬停損':price(stop)+'　'+fmt(risk)+'%','潛在盈虧比':fmt(R)+' R'};
  values['7 日漲跌']=pct(x.weekChange);
- const checks=shortMode?['幣池','多空比','CVD 負值','價格偏弱','HVN 壓力','DELTA 賣壓','低於前三高點']:['幣池','多空比','持續降倉','OI 收斂','買盤轉強','收盤守穩','空間足夠',...(v3?['資費達標']:[])];
+ const checks=shortMode?['幣池','多空比','CVD 負值','價格偏弱','HVN 壓力','DELTA 賣壓','低於前三高點','非多頭排列','現價 < EMA20 & HVN']:['幣池','多空比','持續降倉','OI 收斂','買盤轉強','收盤守穩','空間足夠',...(v3?['資費達標']:[]),'非空頭排列','現價 > EMA20'];
+ Object.assign(values,{'1h EMA20 / 60 / 120':price(x.ema20)+' / '+price(x.ema60)+' / '+price(x.ema120)});
  const names=shortMode?['L/S','賣壓','結構','OI','爆倉']:['資費','OI','買賣差','相對量','結構','爆倉'];
  if(shortMode){
   delete values['潛在盈虧比'];
